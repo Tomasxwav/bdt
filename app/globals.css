@@ -1,26 +1,109 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-jakarta);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-heading: var(--font-jakarta);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  /* BDT */
+  --color-vault: var(--vault);
+  --color-vault-deep: var(--vault-deep);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-mint: var(--mint);
+  --color-ink: var(--ink);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/*
+ * Paleta BDT
+ * Verde bóveda #0B6E4F · Bóveda profunda #084C37 · Oro moneda #F5B700
+ * Menta #DFF3EA · Papel #F2F2EE · Tinta #111814 · Grafito #6B726E · Chile #D9480F
+ */
+:root {
+  --vault: #0b6e4f;
+  --vault-deep: #084c37;
+  --gold: #f5b700;
+  --gold-foreground: #412402;
+  --mint: #dff3ea;
+  --ink: #111814;
+
+  --background: #f2f2ee;
+  --foreground: #111814;
+  --card: #ffffff;
+  --card-foreground: #111814;
+  --popover: #ffffff;
+  --popover-foreground: #111814;
+  --primary: #0b6e4f;
+  --primary-foreground: #ffffff;
+  --secondary: #e8e8e3;
+  --secondary-foreground: #111814;
+  --muted: #e8e8e3;
+  --muted-foreground: #6b726e;
+  --accent: #dff3ea;
+  --accent-foreground: #084c37;
+  --destructive: #d9480f;
+  --border: #e2e2dc;
+  --input: #d6d6cf;
+  --ring: #0b6e4f;
+  --chart-1: #0b6e4f;
+  --chart-2: #f5b700;
+  --chart-3: #6b726e;
+  --chart-4: #9fd8bf;
+  --chart-5: #d9480f;
+  --radius: 0.875rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@utility money {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }

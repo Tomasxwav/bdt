@@ -1,0 +1,165 @@
+// BDT — Banco de Tomás
+// Dinero siempre en centavos (Int). El saldo NUNCA se guarda: se calcula
+// a partir de Debt.amountCents y la suma de Payment.amountCents.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Dominio ────────────────────────────────────────────────────────────────
+
+enum PaymentMethod {
+  CASH
+  TRANSFER
+  OTHER
+}
+
+enum Frequency {
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+}
+
+enum PlanMode {
+  TARGET_DATE
+  FIXED_AMOUNT
+}
+
+model Debtor {
+  id          String        @id @default(cuid())
+  name        String
+  nickname    String?
+  phone       String?
+  notes       String?
+  /// nanoid de 24+ caracteres; regenerable desde admin
+  accessToken String        @unique
+  /// bcrypt del PIN de 4 dígitos; null = sin PIN
+  pinHash     String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  debts       Debt[]
+  plans       PaymentPlan[]
+}
+
+model Debt {
+  id          String    @id @default(cuid())
+  debtorId    String
+  debtor      Debtor    @relation(fields: [debtorId], references: [id], onDelete: Cascade)
+  concept     String
+  amountCents Int
+  lentAt      DateTime  @db.Date
+  dueDate     DateTime? @db.Date
+  notes       String?
+  /// Si Tomás perdonó lo que quedaba. "Pagada" se calcula, no se guarda.
+  forgivenAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  payments    Payment[]
+
+  @@index([debtorId])
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  debtId      String
+  debt        Debt          @relation(fields: [debtId], references: [id], onDelete: Cascade)
+  amountCents Int
+  paidAt      DateTime      @db.Date
+  method      PaymentMethod
+  note        String?
+  createdAt   DateTime      @default(now())
+
+  @@index([debtId, paidAt])
+}
+
+model PaymentPlan {
+  id                   String    @id @default(cuid())
+  debtorId             String
+  debtor               Debtor    @relation(fields: [debtorId], references: [id], onDelete: Cascade)
+  mode                 PlanMode
+  frequency            Frequency
+  amountPerPeriodCents Int
+  /// Foto del saldo al momento de comprometerse (referencia, no saldo vivo)
+  balanceAtCommitCents Int
+  startDate            DateTime  @db.Date
+  endDate              DateTime  @db.Date
+  active               Boolean   @default(true)
+  createdAt            DateTime  @default(now())
+
+  @@index([debtorId, active])
+}
+
+/// Ventana fija para rate limiting (PIN). En serverless la memoria no persiste.
+model RateLimit {
+  key         String   @id
+  count       Int
+  windowStart DateTime
+}
+
+// ─── Better Auth (solo el admin inicia sesión, con Google) ──────────────────
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
