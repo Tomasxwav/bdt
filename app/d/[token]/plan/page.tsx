@@ -39,7 +39,7 @@ async function PlanScreen({ params }: { params: Promise<{ token: string }> }) {
         </span>
         <h1 className="mt-6 text-2xl font-bold tracking-tight">No hay nada que planear</h1>
         <p className="mt-2 text-muted-foreground">Estás al cero con Tomás. Disfrútalo.</p>
-        <Button className="mt-8 rounded-full" render={<Link href={`/d/${view.token}`} />}>
+        <Button className="mt-8 rounded-full" nativeButton={false} render={<Link href={`/d/${view.token}`} />}>
           Volver a mi cuenta
         </Button>
       </main>

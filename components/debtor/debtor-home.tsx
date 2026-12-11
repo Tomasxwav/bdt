@@ -20,6 +20,7 @@ import { formatDateOnly } from "@/lib/finance/dates";
 import { cn } from "@/lib/utils";
 import { paymentMethodLabels } from "@/lib/validation/schemas";
 import type { DebtorView } from "@/server/queries/debtor";
+import { InstallHint } from "@/components/pwa/install-hint";
 import { AmountsPrivacy, HideAmountsButton } from "./amounts-privacy";
 import { Celebration } from "./celebration";
 
@@ -118,6 +119,8 @@ export function DebtorHome({ view }: { view: DebtorView }) {
             )}
           </nav>
         </section>
+
+        <InstallHint />
 
         {/* ─── Plan comprometido ──────────────────────────────── */}
         {view.activePlan && !settled && (

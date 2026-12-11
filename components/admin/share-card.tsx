@@ -43,6 +43,7 @@ export function ShareCard({ debtorId, displayName, phone, accessToken, hasPin }:
   const message =
     `¡Hola, ${displayName}! Este es tu estado de cuenta en BDT, el Banco de Tomás. ` +
     `Ahí ves cuánto debes, tus abonos y puedes armar tu plan de pago:\n${link}` +
+    "\n\nTip: ábrelo y agrégalo a tu pantalla de inicio para tenerlo como app." +
     (hasPin ? "\n\nTu PIN te lo paso por separado." : "");
   const waHref = `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(message)}`;
 

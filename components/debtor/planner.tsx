@@ -103,6 +103,7 @@ export function Planner({
           variant="ghost"
           size="icon-lg"
           className="size-11 rounded-full"
+          nativeButton={false}
           render={<Link href={`/d/${token}`} aria-label="Volver a mi cuenta" />}
         >
           <ArrowLeft className="size-6" aria-hidden />
