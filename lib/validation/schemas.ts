@@ -103,3 +103,26 @@ export const paymentSchema = z.object({
 });
 export type PaymentFormInput = z.input<typeof paymentSchema>;
 export type PaymentData = z.output<typeof paymentSchema>;
+
+// ─── Plan de pago (lo manda el deudor desde su link) ───────────────────────
+
+export const planFrequencies = ["WEEKLY", "BIWEEKLY", "MONTHLY"] as const;
+
+export const planFrequencyLabels: Record<(typeof planFrequencies)[number], string> = {
+  WEEKLY: "Semanal",
+  BIWEEKLY: "Quincenal",
+  MONTHLY: "Mensual",
+};
+
+const planBase = {
+  frequency: z.enum(planFrequencies),
+  /** Saldo con el que el cliente calculó; si cambió, se pide revisar. */
+  expectedBalanceCents: z.number().int().nonnegative(),
+};
+
+export const planCommitSchema = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("TARGET_DATE"), targetDate: dateField, ...planBase }),
+  z.object({ mode: z.literal("FIXED_AMOUNT"), amountPerPeriod: moneyField, ...planBase }),
+]);
+
+export type PlanCommitInput = z.input<typeof planCommitSchema>;

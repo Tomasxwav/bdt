@@ -4,8 +4,9 @@ import { hasValidPinSession } from "@/lib/auth/debtor-session";
 import { summarizeDebts, type DebtBalance, type DebtorSummary } from "@/lib/finance/balance";
 import { toDateOnly, todayDateOnly, type DateOnly } from "@/lib/finance/dates";
 import { getMotivation, type Motivation } from "@/lib/finance/milestones";
-import type { Frequency, PaymentMethod } from "@/lib/generated/prisma/client";
-import { balanceOf, debtWithPayments } from "./shared";
+import type { PlanProgress } from "@/lib/finance/planner";
+import type { Frequency, PaymentMethod, PlanMode } from "@/lib/generated/prisma/client";
+import { balanceOf, debtWithPayments, progressOfPlan } from "./shared";
 
 // Vista pública del deudor. NO requiere sesión de admin: el acceso es por
 // token (y PIN si tiene). Solo expone datos de ESE deudor y nunca las notas
@@ -49,13 +50,18 @@ export type DebtorPublicPayment = {
 };
 
 export type DebtorPublicPlan = {
+  mode: PlanMode;
   frequency: Frequency;
   amountPerPeriodCents: number;
+  balanceAtCommitCents: number;
   startDate: DateOnly;
   endDate: DateOnly;
+  progress: PlanProgress;
 };
 
 export type DebtorView = {
+  token: string;
+  today: DateOnly;
   displayName: string;
   fullName: string;
   summary: DebtorSummary;
@@ -75,13 +81,31 @@ export function displayNameOf(d: { name: string; nickname: string | null }): str
   return d.nickname ?? d.name.split(" ")[0];
 }
 
-export async function getDebtorView(token: string): Promise<DebtorViewResult> {
+export type DebtorAccessResult =
+  | { status: "not-found" }
+  | { status: "locked"; access: DebtorAccess }
+  | { status: "ok"; access: DebtorAccess };
+
+/**
+ * ÚNICA puerta de entrada a los datos de un deudor: token válido y, si tiene
+ * PIN, una sesión de PIN vigente. La usan las páginas y las Server Actions.
+ */
+export async function resolveDebtorAccess(token: string): Promise<DebtorAccessResult> {
   const access = await findDebtorByToken(token);
   if (!access) return { status: "not-found" };
-
   if (access.pinHash && !(await hasValidPinSession({ ...access, pinHash: access.pinHash }))) {
-    return { status: "locked", displayName: displayNameOf(access) };
+    return { status: "locked", access };
   }
+  return { status: "ok", access };
+}
+
+export async function getDebtorView(token: string): Promise<DebtorViewResult> {
+  const resolved = await resolveDebtorAccess(token);
+  if (resolved.status === "not-found") return resolved;
+  if (resolved.status === "locked") {
+    return { status: "locked", displayName: displayNameOf(resolved.access) };
+  }
+  const { access } = resolved;
 
   const today = todayDateOnly();
   const debtor = await db.debtor.findUniqueOrThrow({
@@ -126,6 +150,8 @@ export async function getDebtorView(token: string): Promise<DebtorViewResult> {
   return {
     status: "ok",
     view: {
+      token: access.accessToken,
+      today,
       displayName: displayNameOf(access),
       fullName: access.name,
       summary,
@@ -139,10 +165,13 @@ export async function getDebtorView(token: string): Promise<DebtorViewResult> {
       payments,
       activePlan: plan
         ? {
+            mode: plan.mode,
             frequency: plan.frequency,
             amountPerPeriodCents: plan.amountPerPeriodCents,
+            balanceAtCommitCents: plan.balanceAtCommitCents,
             startDate: toDateOnly(plan.startDate),
             endDate: toDateOnly(plan.endDate),
+            progress: progressOfPlan(plan, debtor.debts, today),
           }
         : null,
       lastPaymentAt: payments[0]?.paidAt ?? null,

@@ -5,7 +5,8 @@ import { summarizeDebts, type DebtBalance, type DebtorSummary } from "@/lib/fina
 import { toDateOnly, todayDateOnly, type DateOnly } from "@/lib/finance/dates";
 import { sumCents } from "@/lib/finance/money";
 import type { Frequency, PaymentMethod, PlanMode } from "@/lib/generated/prisma/client";
-import { balanceOf, debtWithPayments } from "./shared";
+import type { PlanProgress } from "@/lib/finance/planner";
+import { balanceOf, debtWithPayments, progressOfPlan } from "./shared";
 
 // Data Access Layer del panel: cada función exige sesión de admin y devuelve
 // objetos planos y serializables (fechas como "YYYY-MM-DD").
@@ -123,6 +124,7 @@ export type PlanDetail = {
   startDate: DateOnly;
   endDate: DateOnly;
   createdAt: string;
+  progress: PlanProgress;
 };
 
 export type DebtorDetail = {
@@ -209,6 +211,7 @@ export async function getDebtorDetail(id: string): Promise<DebtorDetail | null> 
           startDate: toDateOnly(plan.startDate),
           endDate: toDateOnly(plan.endDate),
           createdAt: plan.createdAt.toISOString(),
+          progress: progressOfPlan(plan, debtor.debts, today),
         }
       : null,
   };

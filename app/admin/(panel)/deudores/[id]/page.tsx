@@ -7,9 +7,10 @@ import { DebtorLedger } from "@/components/admin/debtor-ledger";
 import { DebtorMenu } from "@/components/admin/debtor-menu";
 import { ShareCard } from "@/components/admin/share-card";
 import { Money } from "@/components/brand/money";
+import { PlanProgressDetails, PlanStatusBadge } from "@/components/brand/plan-progress";
 import { ProgressBar } from "@/components/brand/progress-bar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDateOnly } from "@/lib/finance/dates";
+import { APP_TIME_ZONE } from "@/lib/finance/dates";
 import { getDebtorDetail, type PlanDetail } from "@/server/queries/admin";
 
 export const metadata: Metadata = { title: "Deudor" };
@@ -84,28 +85,26 @@ async function DebtorDetailView({ params }: { params: Promise<{ id: string }> })
   );
 }
 
-const FREQUENCY_LABEL: Record<PlanDetail["frequency"], string> = {
-  WEEKLY: "por semana",
-  BIWEEKLY: "por quincena",
-  MONTHLY: "por mes",
-};
+function formatDateTime(iso: string) {
+  return new Intl.DateTimeFormat("es-MX", { timeZone: APP_TIME_ZONE, dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+}
 
 function PlanCard({ plan }: { plan: PlanDetail | null }) {
   return (
     <section className="rounded-3xl bg-card p-5">
-      <div className="flex items-center gap-2">
-        <CalendarCheck className="size-5 text-primary" aria-hidden />
-        <h2 className="font-bold">Plan de pago</h2>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <CalendarCheck className="size-5 text-primary" aria-hidden />
+          <h2 className="font-bold">Plan de pago</h2>
+        </div>
+        {plan && <PlanStatusBadge status={plan.progress.status} />}
       </div>
       {plan ? (
         <div className="mt-3">
-          <p className="text-sm">
-            Se comprometió a pagar{" "}
-            <Money cents={plan.amountPerPeriodCents} className="font-bold" /> {FREQUENCY_LABEL[plan.frequency]}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Del {formatDateOnly(plan.startDate)} al {formatDateOnly(plan.endDate)} · saldo al comprometerse{" "}
-            <Money cents={plan.balanceAtCommitCents} />
+          <PlanProgressDetails plan={plan} you={false} />
+          <p className="mt-3 text-xs text-muted-foreground">
+            Lo armó el {formatDateTime(plan.createdAt)} con un saldo de <Money cents={plan.balanceAtCommitCents} />.
+            Si le agregas deudas nuevas, no entran en este plan hasta que arme otro.
           </p>
         </div>
       ) : (

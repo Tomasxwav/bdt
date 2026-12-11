@@ -9,10 +9,12 @@ import {
   ReceiptText,
   Sparkles,
 } from "lucide-react";
+import Link from "next/link";
 import { DebtStatusBadge } from "@/components/brand/debt-status-badge";
 import { initialsOf } from "@/components/brand/initials";
 import { Logo } from "@/components/brand/logo";
 import { Money } from "@/components/brand/money";
+import { PlanProgressDetails, PlanStatusBadge } from "@/components/brand/plan-progress";
 import { ProgressBar } from "@/components/brand/progress-bar";
 import { formatDateOnly } from "@/lib/finance/dates";
 import { cn } from "@/lib/utils";
@@ -21,12 +23,13 @@ import type { DebtorView } from "@/server/queries/debtor";
 import { AmountsPrivacy, HideAmountsButton } from "./amounts-privacy";
 import { Celebration } from "./celebration";
 
-const FREQUENCY_LABEL = { WEEKLY: "por semana", BIWEEKLY: "por quincena", MONTHLY: "por mes" } as const;
 
 export function DebtorHome({ view }: { view: DebtorView }) {
   const { summary, motivation } = view;
   const settled = motivation.tier === "settled";
   const payable = summary.totalCents - summary.forgivenCents;
+  const planHref = `/d/${view.token}/plan`;
+  const nextPayment = view.activePlan?.progress.next ?? null;
 
   return (
     <AmountsPrivacy>
@@ -64,15 +67,26 @@ export function DebtorHome({ view }: { view: DebtorView }) {
               <p className="mt-1 text-sm leading-snug text-muted-foreground">{motivation.overdueNote}</p>
             </article>
           ) : (
-            !settled && (
-              <article className="w-[78%] shrink-0 snap-start rounded-3xl bg-card p-5">
+            !settled &&
+            (nextPayment ? (
+              <a href="#plan" className="w-[78%] shrink-0 snap-start rounded-3xl bg-card p-5">
+                <CalendarCheck className="size-8 text-primary" aria-hidden />
+                <p className="mt-4 font-bold leading-snug text-primary">
+                  Próximo abono: {formatDateOnly(nextPayment.date, "d 'de' MMMM")}
+                </p>
+                <p className="mt-1 text-sm leading-snug text-muted-foreground">
+                  <Money cents={nextPayment.amountCents} className="font-semibold text-foreground" /> según tu plan. Tú puedes.
+                </p>
+              </a>
+            ) : (
+              <Link href={planHref} className="w-[78%] shrink-0 snap-start rounded-3xl bg-card p-5">
                 <CalendarRange className="size-8 text-primary" aria-hidden />
                 <p className="mt-4 font-bold leading-snug text-primary">Arma tu plan de pago</p>
                 <p className="mt-1 text-sm leading-snug text-muted-foreground">
-                  Muy pronto podrás calcular cuánto abonar y cuándo terminas.
+                  Calcula cuánto abonar y cuándo terminas. Tomás lo va a apreciar.
                 </p>
-              </article>
-            )
+              </Link>
+            ))
           )}
         </div>
 
@@ -94,21 +108,33 @@ export function DebtorHome({ view }: { view: DebtorView }) {
           <nav aria-label="Accesos rápidos" className="mt-7 flex justify-between gap-2 text-center">
             <QuickAction href="#deudas" icon={<ListChecks className="size-6" />} label="Mis deudas" />
             <QuickAction href="#movimientos" icon={<ReceiptText className="size-6" />} label="Movimientos" badge={view.payments.length ? String(view.payments.length) : undefined} />
-            <QuickAction icon={<CalendarRange className="size-6" />} label="Planear pagos" badge="Pronto" disabled />
+            {!settled && (
+              <QuickAction
+                href={planHref}
+                icon={<CalendarRange className="size-6" />}
+                label={view.activePlan ? "Mi plan" : "Planear pagos"}
+                badge={view.activePlan ? undefined : "Nuevo"}
+              />
+            )}
           </nav>
         </section>
 
         {/* ─── Plan comprometido ──────────────────────────────── */}
         {view.activePlan && !settled && (
-          <section className="mt-2 bg-card px-5 py-6">
-            <div className="flex items-center gap-2">
-              <CalendarCheck className="size-5 text-primary" aria-hidden />
-              <h2 className="text-lg font-bold">Tu plan</h2>
+          <section id="plan" className="mt-2 scroll-mt-4 bg-card px-5 py-6">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <CalendarCheck className="size-5 text-primary" aria-hidden />
+                <h2 className="text-lg font-bold">Tu plan</h2>
+              </div>
+              <PlanStatusBadge status={view.activePlan.progress.status} />
             </div>
-            <p className="mt-2 text-sm">
-              Te comprometiste a abonar <Money cents={view.activePlan.amountPerPeriodCents} className="font-bold" />{" "}
-              {FREQUENCY_LABEL[view.activePlan.frequency]} hasta el {formatDateOnly(view.activePlan.endDate, "d 'de' MMMM yyyy")}.
-            </p>
+            <div className="mt-3">
+              <PlanProgressDetails plan={view.activePlan} you />
+            </div>
+            <Link href={planHref} className="mt-4 inline-block text-sm font-semibold text-primary underline-offset-4 hover:underline">
+              Cambiar mi plan
+            </Link>
           </section>
         )}
 
