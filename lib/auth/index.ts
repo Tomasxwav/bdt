@@ -5,8 +5,19 @@ import { nextCookies } from "better-auth/next-js";
 import { db } from "@/lib/db";
 import { isAdminEmail } from "./admin-email";
 
+/**
+ * URL pública de la app. BETTER_AUTH_URL manda; si no está, en Vercel se usa
+ * el dominio de producción del proyecto (variable de sistema de Vercel).
+ */
+function resolveBaseURL(): string | undefined {
+  if (process.env.BETTER_AUTH_URL) return process.env.BETTER_AUTH_URL;
+  const vercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  return vercelProd ? `https://${vercelProd}` : undefined;
+}
+
 export const auth = betterAuth({
   appName: "BDT",
+  baseURL: resolveBaseURL(),
   database: prismaAdapter(db, { provider: "postgresql" }),
   // Solo Google. Sin email/contraseña.
   emailAndPassword: { enabled: false },

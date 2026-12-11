@@ -66,36 +66,84 @@ pnpm lint
 
 ## Deploy en Vercel + Neon
 
-1. Sube el repo a GitHub e impórtalo en Vercel.
-2. En el proyecto de Vercel → **Storage → Create Database → Neon**
-   (Vercel Marketplace). Conéctala a todos los entornos: esto crea
-   `DATABASE_URL` y `DATABASE_URL_UNPOOLED`.
-3. En **Settings → Environment Variables** agrega `BETTER_AUTH_SECRET`
-   (uno nuevo, distinto al local), `BETTER_AUTH_URL` (tu dominio de producción),
-   `ADMIN_EMAIL`, `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`.
-4. En Google Cloud agrega el dominio de producción a los orígenes y
-   `https://TU-DOMINIO/api/auth/callback/google` a los URI de redirección.
-5. En **Settings → Build and Deployment → Build Command** pon
-   `prisma migrate deploy && next build`, para que cada deploy aplique las
-   migraciones pendientes en Neon antes de compilar.
-6. Deploy.
+### 1. Proyecto en Vercel
+1. En Vercel → **Add New → Project** → importa el repo de GitHub.
+   Detecta Next.js y pnpm solo; no cambies el Build Command: Vercel usa el
+   script `vercel-build` (`prisma migrate deploy && next build`), que aplica
+   las migraciones pendientes antes de compilar.
+2. Antes de darle Deploy (o si el primero falla por falta de variables, no pasa
+   nada), sigue con la base de datos.
+
+### 2. Base de datos (Neon desde el Marketplace)
+1. En el proyecto → **Storage → Create Database → Neon** (plan gratis basta).
+2. Conéctala a **Production, Preview y Development**. Esto crea
+   `DATABASE_URL` (con pooler, la usa la app) y `DATABASE_URL_UNPOOLED`
+   (directa, la usan las migraciones).
+3. Recomendado: activa **"Create a branch for each Preview deployment"** para
+   que los deploys de prueba migren una copia y no tu base real.
+
+### 3. Variables de entorno (Settings → Environment Variables)
+| Variable | Valor |
+|---|---|
+| `BETTER_AUTH_SECRET` | Uno **nuevo**, distinto al local: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
+| `ADMIN_EMAIL` | Tu correo de Google |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Los mismos del cliente OAuth (o uno nuevo solo para producción) |
+| `BETTER_AUTH_URL` | Opcional. Si no la pones, se usa el dominio de producción de Vercel. Ponla si usas dominio propio: `https://tu-dominio.com` |
+
+### 4. Google OAuth
+En Google Cloud Console → **Credenciales** → tu cliente OAuth:
+- **Orígenes de JavaScript autorizados:** `https://TU-DOMINIO`
+- **URI de redirección autorizados:** `https://TU-DOMINIO/api/auth/callback/google`
+
+(Deja también los de `localhost:3000` para seguir desarrollando.)
+El login de admin solo funciona en el dominio de producción; los Preview
+deployments sirven para ver la vista del deudor, no para entrar al panel.
+
+### 5. Deploy y prueba
+1. **Deployments → Redeploy** (para que tome las variables).
+2. Entra a `https://TU-DOMINIO/admin`, inicia sesión con Google y crea tus
+   deudores reales. **No corras el seed en producción.**
+3. Comparte un link por WhatsApp y ábrelo en tu celular: ahora sí se puede
+   instalar (Agregar a inicio) porque hay HTTPS.
+
+Cada `git push` a `master` despliega solo; si agregas migraciones, se aplican
+en ese deploy.
+
+## PWA
+
+- `app/manifest.ts`: manifiesto general (abre `/admin`).
+- `app/d/[token]/manifest.webmanifest`: manifiesto por deudor; el ícono
+  instalado abre directo su cuenta.
+- `public/sw.js`: service worker. Solo guarda estáticos y `offline.html`;
+  **nunca** saldos ni páginas. Se registra solo en producción.
+- Íconos en `public/icons`. Si cambias el logo: `pnpm icons`.
 
 ## Estructura
 
 ```
 app/
-  admin/login/          login con Google
-  admin/(panel)/        panel protegido (dashboard, deudores… )
-  d/[token]/            vista del deudor (fase 3)
-  api/auth/[...all]/    endpoints de Better Auth
+  admin/login/                 login con Google
+  admin/(panel)/               panel protegido (dashboard, deudores, deudas, abonos)
+  d/[token]/                   vista del deudor (PIN opcional)
+  d/[token]/plan/              planificador de pagos
+  d/[token]/manifest.webmanifest   manifiesto PWA por deudor
+  api/auth/[...all]/           endpoints de Better Auth
 components/
-  ui/                   shadcn
-  brand/                logo y piezas de marca
+  ui/                          shadcn (Base UI)
+  brand/                       logo, montos, barras, estado del plan
+  admin/                       formularios y diálogos del panel
+  debtor/                      vista del deudor, PIN, planificador, gráfica
+  pwa/                         service worker, aviso offline, instalar
 lib/
-  finance/              lógica financiera pura + tests
-  auth/                 Better Auth, requireAdmin
-  db.ts                 Prisma (Neon en prod, pg en local)
-  rate-limit.ts         rate limit en Postgres (para el PIN)
-prisma/                 schema, migraciones, seed
-proxy.ts                redirección optimista de /admin
+  finance/                     lógica financiera pura + tests (saldos, fechas, plan, mensajes)
+  auth/                        Better Auth, requireAdmin, sesión de PIN
+  validation/                  esquemas zod compartidos
+  db.ts                        Prisma (Neon en prod, pg en local)
+  rate-limit.ts                rate limit en Postgres (PIN y planes)
+server/
+  actions/                     Server Actions (todas validan sesión/token en servidor)
+  queries/                     lectura de datos (admin y deudor)
+prisma/                        schema, migraciones, seed (solo local)
+public/                        íconos, sw.js, offline.html
+proxy.ts                       redirección optimista de /admin
 ```
