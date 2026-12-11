@@ -1,36 +1,15 @@
 import "server-only";
 import { requireAdmin } from "@/lib/auth/admin";
 import { db } from "@/lib/db";
-import {
-  computeDebtBalance,
-  summarizeDebts,
-  type DebtBalance,
-  type DebtorSummary,
-} from "@/lib/finance/balance";
+import { summarizeDebts, type DebtBalance, type DebtorSummary } from "@/lib/finance/balance";
 import { toDateOnly, todayDateOnly, type DateOnly } from "@/lib/finance/dates";
 import { sumCents } from "@/lib/finance/money";
 import type { Frequency, PaymentMethod, PlanMode } from "@/lib/generated/prisma/client";
+import { balanceOf, debtWithPayments } from "./shared";
 
 // Data Access Layer del panel: cada función exige sesión de admin y devuelve
 // objetos planos y serializables (fechas como "YYYY-MM-DD").
 
-const debtWithPayments = {
-  include: { payments: { orderBy: { paidAt: "desc" as const } } },
-} as const;
-
-type DebtRow = Awaited<ReturnType<typeof db.debt.findFirstOrThrow<typeof debtWithPayments>>>;
-
-function balanceOf(debt: DebtRow, today: DateOnly): DebtBalance {
-  return computeDebtBalance(
-    {
-      amountCents: debt.amountCents,
-      dueDate: debt.dueDate ? toDateOnly(debt.dueDate) : null,
-      forgiven: debt.forgivenAt !== null,
-      payments: debt.payments,
-    },
-    today,
-  );
-}
 
 // ─── Dashboard ───────────────────────────────────────────────────────────────
 

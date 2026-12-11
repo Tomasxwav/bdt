@@ -108,7 +108,7 @@ export function DebtDialog({
               <Input type="date" {...register("dueDate")} {...fieldA11y("dueDate", errors.dueDate?.message)} />
             </FormField>
           </div>
-          <FormField id="debt-notes" label="Notas" optional error={errors.notes?.message}>
+          <FormField id="debt-notes" label="Notas" optional hint="Solo tú las ves" error={errors.notes?.message}>
             <Textarea {...register("notes")} {...fieldA11y("debt-notes", errors.notes?.message)} />
           </FormField>
           <Button type="submit" size="lg" className="h-12 w-full rounded-full text-base" disabled={isSubmitting}>

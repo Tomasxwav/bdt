@@ -165,7 +165,7 @@ export function PaymentDialog({
               </select>
             </FormField>
           </div>
-          <FormField id="note" label="Nota" optional error={errors.note?.message}>
+          <FormField id="note" label="Nota" optional hint="Solo tú la ves" error={errors.note?.message}>
             <Input {...register("note")} {...fieldA11y("note", errors.note?.message)} placeholder="Me pagó en la fiesta" autoComplete="off" />
           </FormField>
           <Button type="submit" size="lg" className="h-12 w-full rounded-full text-base" disabled={isSubmitting}>
